@@ -112,6 +112,9 @@ def render_dashboard(user, auth):
     acc_no = user["accountNo."]
     pin = auth["pin"]
 
+    if st.session_state.pop("clear_transfer_to", False):
+        st.session_state["transfer_to_acc"] = ""
+
     with st.sidebar:
         st.subheader("Signed In")
         st.markdown(f"**{user['name']}**")
@@ -120,6 +123,7 @@ def render_dashboard(user, auth):
         if st.button("Sign Out", width="stretch"):
             st.session_state.pop("auth", None)
             st.session_state.pop("new_account_banner", None)
+            st.session_state.pop("transfer_to_acc", None)
             set_flash("info", "Signed out successfully.")
             st.rerun()
         st.divider()
@@ -201,8 +205,9 @@ def render_dashboard(user, auth):
     with withdraw_tab:
         st.subheader("Withdraw Money")
         st.caption(f"Available Balance: ₹{user['balance']:,}")
+        default_wd = min(100, max(1, int(user["balance"])))
         with st.form("withdraw_form"):
-            amount = st.number_input("Withdrawal Amount (₹)", min_value=1, value=100, step=50)
+            amount = st.number_input("Withdrawal Amount (₹)", min_value=1, value=default_wd, step=50)
             note = st.text_input("Note (Optional)", placeholder="e.g. ATM cash")
             wd_submit = st.form_submit_button("Withdraw Funds", type="primary")
 
@@ -217,7 +222,11 @@ def render_dashboard(user, auth):
     with transfer_tab:
         st.subheader("Transfer Money")
         st.caption(f"Available Balance: ₹{user['balance']:,}")
-        to_acc = st.text_input("Recipient Account Number", placeholder="e.g. 17eL0k@ or BK123456")
+        to_acc = st.text_input(
+            "Recipient Account Number",
+            placeholder="e.g. 17eL0k@ or BK123456",
+            key="transfer_to_acc",
+        )
         if to_acc.strip():
             if to_acc.strip() == acc_no:
                 st.warning("You cannot transfer money to your own account.")
@@ -228,8 +237,9 @@ def render_dashboard(user, auth):
                 else:
                     st.error("Recipient account number not found.")
 
+        default_tx = min(100, max(1, int(user["balance"])))
         with st.form("transfer_form"):
-            tx_amount = st.number_input("Transfer Amount (₹)", min_value=1, value=100, step=50)
+            tx_amount = st.number_input("Transfer Amount (₹)", min_value=1, value=default_tx, step=50)
             tx_note = st.text_input("Remark (Optional)", placeholder="e.g. Rent split")
             tr_submit = st.form_submit_button("Send Money", type="primary")
 
@@ -239,6 +249,7 @@ def render_dashboard(user, auth):
             else:
                 ok, msg = Bank.transfer(acc_no, pin, to_acc, int(tx_amount), note=tx_note)
                 if ok:
+                    st.session_state["clear_transfer_to"] = True
                     set_flash("success", msg)
                     st.rerun()
                 else:
@@ -280,6 +291,7 @@ def render_dashboard(user, auth):
                 ok, msg = Bank.delete_user(acc_no, pin)
                 if ok:
                     st.session_state.pop("auth", None)
+                    st.session_state.pop("transfer_to_acc", None)
                     set_flash("info", msg)
                     st.rerun()
                 else:

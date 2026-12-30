@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bank Management Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #090d16;
+            --card-bg: #111827;
+            --card-subtle: #0d1322;
+            --input-bg: #0b101d;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(255, 255, 255, 0.16);
+            --border-focus: #3b82f6;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --text-subtle: #64748b;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --success: #10b981;
+            --success-bg: rgba(16, 185, 129, 0.12);
+            --success-border: rgba(16, 185, 129, 0.3);
+            --danger: #ef4444;
+            --danger-bg: rgba(239, 68, 68, 0.12);
+            --danger-border: rgba(239, 68, 68, 0.3);
+            --warning: #f59e0b;
+            --warning-bg: rgba(245, 158, 11, 0.12);
+            --warning-border: rgba(245, 158, 11, 0.3);
+            --info-bg: rgba(59, 130, 246, 0.12);
+            --info-border: rgba(59, 130, 246, 0.3);
+            --card-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+            --radius: 14px;
+        }
+
+        body.light-mode {
+            --bg: #f1f5f9;
+            --card-bg: #ffffff;
+            --card-subtle: #f8fafc;
+            --input-bg: #f8fafc;
+            --border: #e2e8f0;
+            --border-hover: #cbd5e1;
+            --border-focus: #2563eb;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --text-subtle: #94a3b8;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --card-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            background-image: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.09), transparent 60%);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 2rem 1rem 4rem;
+            display: flex;
+            justify-content: center;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1040px;
+        }
+
+        /* Header */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.75rem;
+            flex-wrap: wrap;
+        }
+
+        .brand h1 {
+            font-size: 1.75rem;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .brand p {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            margin-top: 0.25rem;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+
+        .pill-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 0.5rem 0.95rem;
+            border-radius: 9999px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            transition: all 0.15s ease;
+        }
+
+        .pill-btn:hover {
+            color: var(--text-main);
+            border-color: var(--border-hover);
+        }
+
+        .pill-btn.danger-outline:hover {
+            color: #f87171;
+            border-color: var(--danger-border);
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--card-shadow);
+            padding: 1.75rem;
+        }
+
+        .auth-shell {
+            max-width: 560px;
+            margin: 1.5rem auto 0;
+        }
+
+        /* Alerts */
+        .alert {
+            padding: 0.85rem 1rem;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin-bottom: 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            border: 1px solid transparent;
+        }
+
+        .alert.success { background: var(--success-bg); border-color: var(--success-border); color: #34d399; }
+        .alert.error   { background: var(--danger-bg);  border-color: var(--danger-border);  color: #f87171; }
+        .alert.warning { background: var(--warning-bg); border-color: var(--warning-border); color: #fbbf24; }
+        .alert.info    { background: var(--info-bg);    border-color: var(--info-border);    color: #60a5fa; }
+
+        body.light-mode .alert.success { color: #047857; }
+        body.light-mode .alert.error   { color: #b91c1c; }
+        body.light-mode .alert.warning { color: #b45309; }
+        body.light-mode .alert.info    { color: #1d4ed8; }
+
+        .alert-close {
+            background: none;
+            border: none;
+            color: inherit;
+            font-size: 1.1rem;
+            cursor: pointer;
+            opacity: 0.75;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0.4rem;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 1.5rem;
+            overflow-x: auto;
+            padding-bottom: 0.1rem;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--text-muted);
+            padding: 0.7rem 1rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 1.15rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.86rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 0.45rem;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="email"],
+        input[type="number"] {
+            width: 100%;
+            height: 44px;
+            padding: 0 0.9rem;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            color: var(--text-main);
+            font-size: 0.96rem;
+            font-weight: 500;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        input:focus {
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+
+        .row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        @media (max-width: 600px) {
+            .row-2 { grid-template-columns: 1fr; }
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            height: 44px;
+            padding: 0 1.25rem;
+            border-radius: 9px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.15s ease;
+        }
+
+        .btn-full { width: 100%; }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background: var(--card-subtle);
+            color: var(--text-main);
+            border-color: var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--border-hover);
+        }
+
+        .btn-danger {
+            background: var(--danger-bg);
+            color: #f87171;
+            border-color: var(--danger-border);
+        }
+
+        .btn-danger:hover {
+            background: var(--danger);
+            color: #ffffff;
+        }
+
+        .btn-sm {
+            height: 34px;
+            padding: 0 0.85rem;
+            font-size: 0.82rem;
+            border-radius: 7px;
+        }
+
+        /* Demo cards */
+        .demo-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: var(--card-subtle);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            margin-bottom: 0.75rem;
+        }
+
+        .demo-card:last-child { margin-bottom: 0; }
+
+        .demo-title {
+            font-weight: 700;
+            font-size: 0.95rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .demo-meta {
+            font-size: 0.84rem;
+            color: var(--text-muted);
+        }
+
+        code {
+            background: rgba(59, 130, 246, 0.14);
+            color: #60a5fa;
+            padding: 0.15rem 0.45rem;
+            border-radius: 5px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 0.85em;
+        }
+
+        body.light-mode code {
+            color: #1d4ed8;
+        }
+
+        /* Dashboard Layout */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 270px 1fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+
+        @media (max-width: 860px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+
+        .sidebar-card {
+            position: sticky;
+            top: 1.5rem;
+        }
+
+        .user-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #2563eb, #0ea5e9);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 1.15rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .sidebar-balance {
+            background: var(--card-subtle);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .sidebar-balance .label {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .sidebar-balance .val {
+            font-size: 1.65rem;
+            font-weight: 800;
+            color: #38bdf8;
+            margin-top: 0.25rem;
+        }
+
+        body.light-mode .sidebar-balance .val {
+            color: #2563eb;
+        }
+
+        .metrics-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 640px) {
+            .metrics-row { grid-template-columns: 1fr; }
+        }
+
+        .metric-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.15rem 1.25rem;
+        }
+
+        .metric-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-top: 0.35rem;
+        }
+
+        .metric-value.credit { color: #34d399; }
+        .metric-value.debit { color: #fb923c; }
+        body.light-mode .metric-value.credit { color: #059669; }
+        body.light-mode .metric-value.debit { color: #ea580c; }
+
+        /* Profile & Table */
+        .profile-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            background: var(--card-subtle);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.15rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 600px) {
+            .profile-grid { grid-template-columns: 1fr; }
+        }
+
+        .profile-item .p-label {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .profile-item .p-val {
+            font-size: 0.95rem;
+            font-weight: 600;
+            margin-top: 0.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .section-head h3 {
+            font-size: 1.05rem;
+            font-weight: 700;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.86rem;
+            text-align: left;
+        }
+
+        th {
+            background: var(--card-subtle);
+            color: var(--text-muted);
+            font-weight: 600;
+            padding: 0.75rem 0.9rem;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 0.75rem 0.9rem;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+        }
+
+        tr:last-child td { border-bottom: none; }
+
+        .tx-badge {
+            display: inline-block;
+            padding: 0.2rem 0.55rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .tx-badge.in { background: var(--success-bg); color: #34d399; }
+        .tx-badge.out { background: var(--danger-bg); color: #f87171; }
+        body.light-mode .tx-badge.in { color: #047857; }
+        body.light-mode .tx-badge.out { color: #b91c1c; }
+
+        .quick-pills {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .quick-pill {
+            background: var(--card-subtle);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 0.35rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .quick-pill:hover {
+            border-color: var(--primary);
+            color: var(--text-main);
+        }
+
+        .recipient-status {
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 0.55rem 0.8rem;
+            border-radius: 8px;
+        }
+
+        .recipient-status.ok   { background: var(--success-bg); color: #34d399; border: 1px solid var(--success-border); }
+        .recipient-status.warn { background: var(--warning-bg); color: #fbbf24; border: 1px solid var(--warning-border); }
+        .recipient-status.err  { background: var(--danger-bg);  color: #f87171; border: 1px solid var(--danger-border); }
+
+        body.light-mode .recipient-status.ok   { color: #047857; }
+        body.light-mode .recipient-status.warn { color: #b45309; }
+        body.light-mode .recipient-status.err  { color: #b91c1c; }
+
+        .divider {
+            height: 1px;
+            background: var(--border);
+            margin: 1.5rem 0;
+        }
+
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 1rem;
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .checkbox-row input {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--danger);
+        }
+
+        .muted-caption {
+            font-size: 0.84rem;
+            color: var(--text-muted);
+            margin-bottom: 1rem;
+            line-height: 1.5;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <div class="brand">
+                <h1>🏦 Bank Management Portal</h1>
+                <p>Create accounts, deposit or withdraw funds, transfer money, and export live passbook statements.</p>
+            </div>
+            <div class="top-actions">
+                <button type="button" class="pill-btn" id="resetDemoBtn" title="Restore initial demo accounts">↻ Reset Demo Data</button>
+                <button type="button" class="pill-btn" id="themeBtn">☀️ Light Mode</button>
+            </div>
+        </div>
+
+        <div id="appRoot"></div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'bank_portal_accounts_v1';
+        const SESSION_KEY = 'bank_portal_session_v1';
+        const THEME_KEY = 'bank_portal_theme_v1';
+
+        const DEFAULT_SEED = [
+            {
+                name: 'akarsh',
+                age: 23,
+                email: 'akarsh@gmail.com',
+                pin: '1234',
+                'accountNo.': '1234',
+                balance: 2500,
+                transactions: [
+                    {
+                        id: 'TXN20261230000001',
+                        type: 'deposit',
+                        amount: 2500,
+                        balance_after: 2500,
+                        timestamp: '2026-12-30 09:00:00',
+                        note: 'Opening demo balance',
+                        counterparty: ''
+                    }
+                ]
+            },
+            {
+                name: 'harsh patel',
+                age: 24,
+                email: 'harsh@gmail.com',
+                pin: '1342',
+                'accountNo.': '17eL0k@',
+                balance: 1000,
+                transactions: [
+                    {
+                        id: 'TXN20261230000002',
+                        type: 'deposit',
+                        amount: 1000,
+                        balance_after: 1000,
+                        timestamp: '2026-12-30 09:00:00',
+                        note: 'Opening demo balance',
+                        counterparty: ''
+                    }
+                ]
+            },
+            {
+                name: 'Akarsh vyas',
+                age: 23,
+                email: 'akarsh@gmail.com',
+                pin: '2345',
+                'accountNo.': 'x2N@G46',
+                balance: 0,
+                transactions: []
+            }
+        ];
+
+        const DEMO_META = [
+            { acc: '1234', pin: '1234', label: 'Akarsh (Demo Account 1)' },
+            { acc: '17eL0k@', pin: '1342', label: 'Harsh Patel (Demo Account 2)' },
+            { acc: 'x2N@G46', pin: '2345', label: 'Akarsh Vyas (Demo Account 3)' }
+        ];
+
+        const state = {
+            accounts: [],
+            authTab: 'signin',
+            dashTab: 'overview',
+            flash: null,
+            newAccountBanner: null,
+            txFilter: ''
+        };
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatINR(num) {
+            const val = Number(num) || 0;
+            return '₹' + val.toLocaleString('en-IN');
+        }
+
+        function nowTimestamp() {
+            const d = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+        }
+
+        function genTxnId() {
+            const d = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            const rand = Math.random().toString(16).slice(2, 6).toUpperCase();
+            return `TXN${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}${rand}`;
+        }
+
+        function normalizeAccounts(list) {
+            if (!Array.isArray(list)) return [];
+            return list.filter(u => u && typeof u === 'object').map(u => ({
+                ...u,
+                pin: String(u.pin ?? '').trim(),
+                balance: Number.isFinite(Number(u.balance)) ? Number(u.balance) : 0,
+                transactions: Array.isArray(u.transactions) ? u.transactions : []
+            }));
+        }
+
+        function saveAccounts() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.accounts));
+        }
+
+        function getSession() {
+            try {
+                const raw = localStorage.getItem(SESSION_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch {
+                return null;
+            }
+        }
+
+        function setSession(accNo, pin) {
+            localStorage.setItem(SESSION_KEY, JSON.stringify({ accNo, pin }));
+        }
+
+        function clearSession() {
+            localStorage.removeItem(SESSION_KEY);
+        }
+
+        function setFlash(level, message) {
+            state.flash = { level, message };
+        }
+
+        function isValidPin(pin) {
+            return /^\d{4}$/.test(String(pin ?? '').trim());
+        }
+
+        function isValidEmail(email) {
+            const s = String(email ?? '').trim();
+            if (!s || /\s/.test(s)) return false;
+            const parts = s.split('@');
+            if (parts.length !== 2 || !parts[0] || !parts[1].includes('.')) return false;
+            return parts[1].split('.').every(Boolean);
+        }
+
+        function parseWholeNumber(val) {
+            const s = String(val ?? '').trim();
+            if (!s || !/^-?\d+$/.test(s)) return null;
+            return parseInt(s, 10);
+        }
+
+        function findUser(accNo, pin) {
+            const a = String(accNo ?? '').trim();
+            const p = String(pin ?? '').trim();
+            if (!a || !isValidPin(p)) return null;
+            return state.accounts.find(u => u['accountNo.'] === a && String(u.pin).trim() === p) || null;
+        }
+
+        function findRecipient(accNo) {
+            const a = String(accNo ?? '').trim();
+            if (!a) return null;
+            return state.accounts.find(u => u['accountNo.'] === a) || null;
+        }
+
+        function recordTx(user, type, amount, note = '', counterparty = '') {
+            user.transactions = user.transactions || [];
+            user.transactions.push({
+                id: genTxnId(),
+                type,
+                amount,
+                balance_after: user.balance,
+                timestamp: nowTimestamp(),
+                note: note.trim(),
+                counterparty: counterparty.trim()
+            });
+        }
+
+        function generateAccountNumber() {
+            const taken = new Set(state.accounts.map(u => u['accountNo.']));
+            while (true) {
+                const digits = String(Math.floor(100000 + Math.random() * 900000));
+                const acc = `BK${digits}`;
+                if (!taken.has(acc)) return acc;
+            }
+        }
+
+        async function hydrateAccounts(forceReset = false) {
+            if (!forceReset) {
+                try {
+                    const cached = localStorage.getItem(STORAGE_KEY);
+                    if (cached) {
+                        const parsed = normalizeAccounts(JSON.parse(cached));
+                        if (parsed.length > 0) {
+                            state.accounts = parsed;
+                            return;
+                        }
+                    }
+                } catch { /* fall through */ }
+            }
+
+            try {
+                const res = await fetch('./data.json', { cache: 'no-store' });
+                if (res.ok) {
+                    const json = await res.json();
+                    const normalized = normalizeAccounts(json);
+                    if (normalized.length > 0) {
+                        state.accounts = normalized;
+                        saveAccounts();
+                        return;
+                    }
+                }
+            } catch { /* fallback below */ }
+
+            state.accounts = normalizeAccounts(structuredClone(DEFAULT_SEED));
+            saveAccounts();
+        }
+
+        function copyText(text, label = 'Copied') {
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(() => {
+                    setFlash('info', `${label}: ${text}`);
+                    render();
+                }).catch(() => {});
+            }
+        }
+
+        function downloadCSV(user) {
+            const txns = [...(user.transactions || [])].reverse();
+            const cols = ['id', 'timestamp', 'type', 'amount', 'balance_after', 'counterparty', 'note'];
+            const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+            const lines = [cols.join(',')];
+            for (const t of txns) {
+                lines.push(cols.map(c => esc(t[c] ?? '')).join(','));
+            }
+            const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `statement_${user['accountNo.']}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function renderFlashHtml() {
+            if (!state.flash) return '';
+            const { level, message } = state.flash;
+            state.flash = null;
+            return `
+                <div class="alert ${escapeHtml(level)}">
+                    <span>${escapeHtml(message)}</span>
+                    <button type="button" class="alert-close" onclick="this.parentElement.remove()">×</button>
+                </div>
+            `;
+        }
+
+        function renderAuthScreen() {
+            const demoCards = DEMO_META
+                .filter(d => findUser(d.acc, d.pin))
+                .map(d => `
+                    <div class="demo-card">
+                        <div>
+                            <div class="demo-title">${escapeHtml(d.label)}</div>
+                            <div class="demo-meta">Account: <code>${escapeHtml(d.acc)}</code> &bull; PIN: <code>${escapeHtml(d.pin)}</code></div>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" data-demo-acc="${escapeHtml(d.acc)}" data-demo-pin="${escapeHtml(d.pin)}" data-demo-label="${escapeHtml(d.label)}">
+                            Use Demo
+                        </button>
+                    </div>
+                `).join('');
+
+            return `
+                <div class="auth-shell card">
+                    ${renderFlashHtml()}
+                    <div class="tabs">
+                        <button class="tab-btn ${state.authTab === 'signin' ? 'active' : ''}" data-auth-tab="signin">Sign In</button>
+                        <button class="tab-btn ${state.authTab === 'create' ? 'active' : ''}" data-auth-tab="create">Create Account</button>
+                        <button class="tab-btn ${state.authTab === 'demo' ? 'active' : ''}" data-auth-tab="demo">Quick Demo</button>
+                    </div>
+
+                    <div class="${state.authTab === 'signin' ? '' : 'hidden'}">
+                        <form id="signInForm">
+                            <div class="form-group">
+                                <label for="siAcc">Account Number</label>
+                                <input type="text" id="siAcc" placeholder="e.g. BK123456 or 1234" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="siPin">4-digit PIN</label>
+                                <input type="password" id="siPin" maxlength="4" inputmode="numeric" placeholder="••••" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+                        </form>
+                    </div>
+
+                    <div class="${state.authTab === 'create' ? '' : 'hidden'}">
+                        <form id="createForm">
+                            <div class="form-group">
+                                <label for="crName">Full Name</label>
+                                <input type="text" id="crName" placeholder="e.g. Naresh Behra" required>
+                            </div>
+                            <div class="row-2">
+                                <div class="form-group">
+                                    <label for="crAge">Age (18–120)</label>
+                                    <input type="number" id="crAge" min="0" max="120" value="18" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="crPin">Choose 4-digit PIN</label>
+                                    <input type="password" id="crPin" maxlength="4" inputmode="numeric" placeholder="4 digits" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="crEmail">Email Address</label>
+                                <input type="email" id="crEmail" placeholder="you@example.com" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="crInit">Opening Deposit (₹0 – ₹10,000)</label>
+                                <input type="number" id="crInit" min="0" max="10000" value="0" step="100">
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-full">Open Bank Account</button>
+                        </form>
+                    </div>
+
+                    <div class="${state.authTab === 'demo' ? '' : 'hidden'}">
+                        <p class="muted-caption">
+                            Try all features instantly with pre-loaded accounts. Account-to-account transfers work seamlessly between <code>1234</code> and <code>17eL0k@</code>.
+                        </p>
+                        ${demoCards || '<p class="muted-caption">No demo accounts left. Click <strong>Reset Demo Data</strong> above to restore them.</p>'}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderDashboard(user, session) {
+            const accNo = user['accountNo.'];
+            const txns = [...(user.transactions || [])].reverse();
+            const totalIn = txns.filter(t => t.type === 'deposit' || t.type === 'transfer_in').reduce((s, t) => s + Number(t.amount || 0), 0);
+            const totalOut = txns.filter(t => t.type === 'withdraw' || t.type === 'transfer_out').reduce((s, t) => s + Number(t.amount || 0), 0);
+
+            const filterQ = state.txFilter.trim().toLowerCase();
+            const visibleTxns = filterQ
+                ? txns.filter(t =>
+                    String(t.type).toLowerCase().includes(filterQ) ||
+                    String(t.note).toLowerCase().includes(filterQ) ||
+                    String(t.counterparty).toLowerCase().includes(filterQ) ||
+                    String(t.id).toLowerCase().includes(filterQ)
+                )
+                : txns;
+
+            const newBanner = state.newAccountBanner
+                ? `<div class="alert info">
+                        <span>Your account is ready! Save your Account Number: <code>${escapeHtml(state.newAccountBanner)}</code></span>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="copyText('${escapeHtml(state.newAccountBanner)}', 'Account Number copied')">Copy</button>
+                   </div>`
+                : '';
+            state.newAccountBanner = null;
+
+            const otherDemo = state.accounts.find(u => u['accountNo.'] !== accNo);
+
+            const rowsHtml = visibleTxns.map(t => {
+                const isIn = t.type === 'deposit' || t.type === 'transfer_in';
+                const label = String(t.type || '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+                return `
+                    <tr>
+                        <td style="white-space:nowrap;color:var(--text-muted);">${escapeHtml(t.timestamp)}</td>
+                        <td><span class="tx-badge ${isIn ? 'in' : 'out'}">${escapeHtml(label)}</span></td>
+                        <td style="font-weight:700;">${isIn ? '+' : '-'}${formatINR(t.amount)}</td>
+                        <td>${formatINR(t.balance_after)}</td>
+                        <td>${escapeHtml(t.note || t.counterparty || '—')}</td>
+                        <td><code>${escapeHtml(t.id)}</code></td>
+                    </tr>
+                `;
+            }).join('');
+
+            return `
+                <div class="dashboard-grid">
+                    <!-- Sidebar -->
+                    <aside class="card sidebar-card">
+                        <div class="user-badge">
+                            <div class="avatar">${escapeHtml((user.name || 'U')[0].toUpperCase())}</div>
+                            <div>
+                                <div style="font-weight:700;font-size:1.05rem;">${escapeHtml(user.name)}</div>
+                                <div style="font-size:0.82rem;color:var(--text-muted);">Account: <code>${escapeHtml(accNo)}</code></div>
+                            </div>
+                        </div>
+
+                        <div class="sidebar-balance">
+                            <div class="label">Available Balance</div>
+                            <div class="val">${formatINR(user.balance)}</div>
+                        </div>
+
+                        <button type="button" id="copyAccBtn" class="btn btn-secondary btn-full" style="margin-bottom:0.6rem;">Copy Account No</button>
+                        <button type="button" id="signOutBtn" class="btn btn-secondary btn-full">Sign Out</button>
+
+                        <div class="divider"></div>
+                        <p class="muted-caption" style="margin-bottom:0;">
+                            Tip: Transfer funds to <code>${escapeHtml(otherDemo ? otherDemo['accountNo.'] : '17eL0k@')}</code> to test live account-to-account transfers.
+                        </p>
+                    </aside>
+
+                    <!-- Main Panel -->
+                    <main>
+                        ${renderFlashHtml()}
+                        ${newBanner}
+
+                        <div class="metrics-row">
+                            <div class="metric-card">
+                                <div class="metric-label">Current Balance</div>
+                                <div class="metric-value">${formatINR(user.balance)}</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-label">Total Credits</div>
+                                <div class="metric-value credit">${formatINR(totalIn)}</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-label">Total Debits</div>
+                                <div class="metric-value debit">${formatINR(totalOut)}</div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="tabs">
+                                <button class="tab-btn ${state.dashTab === 'overview' ? 'active' : ''}" data-dash-tab="overview">Overview & Passbook</button>
+                                <button class="tab-btn ${state.dashTab === 'deposit' ? 'active' : ''}" data-dash-tab="deposit">Deposit</button>
+                                <button class="tab-btn ${state.dashTab === 'withdraw' ? 'active' : ''}" data-dash-tab="withdraw">Withdraw</button>
+                                <button class="tab-btn ${state.dashTab === 'transfer' ? 'active' : ''}" data-dash-tab="transfer">Transfer</button>
+                                <button class="tab-btn ${state.dashTab === 'settings' ? 'active' : ''}" data-dash-tab="settings">Account Settings</button>
+                            </div>
+
+                            <!-- Overview Tab -->
+                            <div class="${state.dashTab === 'overview' ? '' : 'hidden'}">
+                                <div class="profile-grid">
+                                    <div class="profile-item">
+                                        <div class="p-label">Account Holder</div>
+                                        <div class="p-val">${escapeHtml(user.name)}</div>
+                                    </div>
+                                    <div class="profile-item">
+                                        <div class="p-label">Account Number</div>
+                                        <div class="p-val"><code>${escapeHtml(accNo)}</code></div>
+                                    </div>
+                                    <div class="profile-item">
+                                        <div class="p-label">Email</div>
+                                        <div class="p-val">${escapeHtml(user.email)}</div>
+                                    </div>
+                                    <div class="profile-item">
+                                        <div class="p-label">Age ${user.created_at ? '• Opened' : ''}</div>
+                                        <div class="p-val">${escapeHtml(user.age)}${user.created_at ? ' • ' + escapeHtml(user.created_at) : ''}</div>
+                                    </div>
+                                </div>
+
+                                <div class="section-head">
+                                    <h3>Passbook / Transaction History</h3>
+                                    <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+                                        <input type="text" id="txSearch" placeholder="Search transactions..." value="${escapeHtml(state.txFilter)}" style="height:34px;width:200px;font-size:0.84rem;">
+                                        ${txns.length ? `<button type="button" id="downloadCsvBtn" class="btn btn-secondary btn-sm">Download CSV</button>` : ''}
+                                    </div>
+                                </div>
+
+                                ${visibleTxns.length ? `
+                                    <div class="table-wrap">
+                                        <table>
+                                            <thead>
+                                                <tr>
+                                                    <th>Timestamp</th>
+                                                    <th>Type</th>
+                                                    <th>Amount</th>
+                                                    <th>Balance After</th>
+                                                    <th>Details</th>
+                                                    <th>Ref ID</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>${rowsHtml}</tbody>
+                                        </table>
+                                    </div>
+                                ` : `<p class="muted-caption">No matching transactions found.</p>`}
+                            </div>
+
+                            <!-- Deposit Tab -->
+                            <div class="${state.dashTab === 'deposit' ? '' : 'hidden'}">
+                                <h3 style="margin-bottom:0.35rem;">Deposit Money</h3>
+                                <p class="muted-caption">Limit: ₹1 to ₹10,000 per deposit.</p>
+                                <div class="quick-pills">
+                                    <button type="button" class="quick-pill" data-fill-target="depAmount" data-fill-val="500">₹500</button>
+                                    <button type="button" class="quick-pill" data-fill-target="depAmount" data-fill-val="1000">₹1,000</button>
+                                    <button type="button" class="quick-pill" data-fill-target="depAmount" data-fill-val="5000">₹5,000</button>
+                                    <button type="button" class="quick-pill" data-fill-target="depAmount" data-fill-val="10000">₹10,000</button>
+                                </div>
+                                <form id="depositForm">
+                                    <div class="form-group">
+                                        <label for="depAmount">Deposit Amount (₹)</label>
+                                        <input type="number" id="depAmount" min="1" max="10000" value="500" step="1" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="depNote">Note (Optional)</label>
+                                        <input type="text" id="depNote" placeholder="e.g. Monthly savings">
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">Deposit Funds</button>
+                                </form>
+                            </div>
+
+                            <!-- Withdraw Tab -->
+                            <div class="${state.dashTab === 'withdraw' ? '' : 'hidden'}">
+                                <h3 style="margin-bottom:0.35rem;">Withdraw Money</h3>
+                                <p class="muted-caption">Available Balance: <strong>${formatINR(user.balance)}</strong></p>
+                                <div class="quick-pills">
+                                    <button type="button" class="quick-pill" data-fill-target="wdAmount" data-fill-val="100">₹100</button>
+                                    <button type="button" class="quick-pill" data-fill-target="wdAmount" data-fill-val="500">₹500</button>
+                                    <button type="button" class="quick-pill" data-fill-target="wdAmount" data-fill-val="1000">₹1,000</button>
+                                </div>
+                                <form id="withdrawForm">
+                                    <div class="form-group">
+                                        <label for="wdAmount">Withdrawal Amount (₹)</label>
+                                        <input type="number" id="wdAmount" min="1" value="${Math.min(100, Math.max(1, user.balance))}" step="1" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="wdNote">Note (Optional)</label>
+                                        <input type="text" id="wdNote" placeholder="e.g. ATM cash">
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">Withdraw Funds</button>
+                                </form>
+                            </div>
+
+                            <!-- Transfer Tab -->
+                            <div class="${state.dashTab === 'transfer' ? '' : 'hidden'}">
+                                <h3 style="margin-bottom:0.35rem;">Transfer Money</h3>
+                                <p class="muted-caption">Available Balance: <strong>${formatINR(user.balance)}</strong></p>
+                                ${otherDemo ? `
+                                    <div class="quick-pills">
+                                        <button type="button" class="quick-pill" id="quickRecipientBtn" data-acc="${escapeHtml(otherDemo['accountNo.'])}">
+                                            Quick fill: ${escapeHtml(otherDemo.name)} (${escapeHtml(otherDemo['accountNo.'])})
+                                        </button>
+                                    </div>
+                                ` : ''}
+                                <form id="transferForm">
+                                    <div class="form-group">
+                                        <label for="trToAcc">Recipient Account Number</label>
+                                        <input type="text" id="trToAcc" placeholder="e.g. 17eL0k@ or BK123456" required>
+                                        <div id="recipientPreview"></div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="trAmount">Transfer Amount (₹)</label>
+                                        <input type="number" id="trAmount" min="1" value="${Math.min(100, Math.max(1, user.balance))}" step="1" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="trNote">Remark (Optional)</label>
+                                        <input type="text" id="trNote" placeholder="e.g. Rent split">
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">Send Money</button>
+                                </form>
+                            </div>
+
+                            <!-- Settings Tab -->
+                            <div class="${state.dashTab === 'settings' ? '' : 'hidden'}">
+                                <h3 style="margin-bottom:0.85rem;">Update Profile & Security</h3>
+                                <form id="updateForm">
+                                    <div class="form-group">
+                                        <label for="upName">New Name (Optional)</label>
+                                        <input type="text" id="upName" placeholder="${escapeHtml(user.name)}">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="upEmail">New Email (Optional)</label>
+                                        <input type="email" id="upEmail" placeholder="${escapeHtml(user.email)}">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="upPin">New 4-digit PIN (Optional)</label>
+                                        <input type="password" id="upPin" maxlength="4" inputmode="numeric" placeholder="Leave blank to keep current PIN">
+                                    </div>
+                                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                                </form>
+
+                                <div class="divider"></div>
+                                <h3 style="margin-bottom:0.5rem;color:#f87171;">Danger Zone — Close Account</h3>
+                                <p class="muted-caption">Permanently removes your account and all transaction records.</p>
+                                <form id="deleteForm">
+                                    <div class="form-group">
+                                        <label for="delPin">Confirm Current 4-digit PIN</label>
+                                        <input type="password" id="delPin" maxlength="4" inputmode="numeric" placeholder="••••" required>
+                                    </div>
+                                    <label class="checkbox-row">
+                                        <input type="checkbox" id="delConfirm">
+                                        <span>I permanently want to delete this account and all its transaction history</span>
+                                    </label>
+                                    <button type="submit" class="btn btn-danger">Delete My Account</button>
+                                </form>
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            `;
+        }
+
+        function attachAuthEvents() {
+            document.querySelectorAll('[data-auth-tab]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.authTab = btn.dataset.authTab;
+                    render();
+                });
+            });
+
+            document.querySelectorAll('[data-demo-acc]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const { demoAcc, demoPin, demoLabel } = btn.dataset;
+                    if (findUser(demoAcc, demoPin)) {
+                        setSession(demoAcc, demoPin);
+                        setFlash('info', `Signed into ${demoLabel}.`);
+                        state.dashTab = 'overview';
+                        render();
+                    }
+                });
+            });
+
+            const signInForm = document.getElementById('signInForm');
+            if (signInForm) {
+                signInForm.addEventListener('submit', e => {
+                    e.preventDefault();
+                    const acc = document.getElementById('siAcc').value.trim();
+                    const pin = document.getElementById('siPin').value.trim();
+                    if (!acc || !pin) {
+                        setFlash('warning', 'Enter both your Account Number and 4-digit PIN.');
+                        return render();
+                    }
+                    const user = findUser(acc, pin);
+                    if (!user) {
+                        setFlash('error', 'Invalid Account Number or PIN.');
+                        return render();
+                    }
+                    setSession(user['accountNo.'], pin);
+                    setFlash('success', `Welcome back, ${user.name}!`);
+                    state.dashTab = 'overview';
+                    render();
+                });
+            }
+
+            const createForm = document.getElementById('createForm');
+            if (createForm) {
+                createForm.addEventListener('submit', e => {
+                    e.preventDefault();
+                    const name = document.getElementById('crName').value.trim();
+                    const age = parseWholeNumber(document.getElementById('crAge').value);
+                    const email = document.getElementById('crEmail').value.trim();
+                    const pin = document.getElementById('crPin').value.trim();
+                    const initDep = parseWholeNumber(document.getElementById('crInit').value || '0');
+
+                    if (!name) {
+                        setFlash('warning', 'Name cannot be empty.');
+                        return render();
+                    }
+                    if (age === null || age < 18 || age > 120) {
+                        setFlash('error', 'Age must be between 18 and 120.');
+                        return render();
+                    }
+                    if (!isValidEmail(email)) {
+                        setFlash('error', 'Please enter a valid email address.');
+                        return render();
+                    }
+                    if (!isValidPin(pin)) {
+                        setFlash('error', 'PIN must be exactly 4 digits.');
+                        return render();
+                    }
+                    if (initDep === null || initDep < 0 || initDep > 10000) {
+                        setFlash('error', 'Initial deposit must be between ₹0 and ₹10,000.');
+                        return render();
+                    }
+
+                    const accNo = generateAccountNumber();
+                    const newUser = {
+                        name,
+                        age,
+                        email,
+                        pin,
+                        'accountNo.': accNo,
+                        balance: initDep,
+                        created_at: nowTimestamp(),
+                        transactions: []
+                    };
+                    if (initDep > 0) {
+                        recordTx(newUser, 'deposit', initDep, 'Opening deposit');
+                    }
+                    state.accounts.push(newUser);
+                    saveAccounts();
+                    setSession(accNo, pin);
+                    state.newAccountBanner = accNo;
+                    state.dashTab = 'overview';
+                    setFlash('success', `Account created successfully! Save your Account Number: ${accNo}`);
+                    render();
+                });
+            }
+        }
+
+        function attachDashboardEvents(user, session) {
+            const accNo = user['accountNo.'];
+
+            document.querySelectorAll('[data-dash-tab]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.dashTab = btn.dataset.dashTab;
+                    render();
+                });
+            });
+
+            document.querySelectorAll('[data-fill-target]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const target = document.getElementById(btn.dataset.fillTarget);
+                    if (target) target.value = btn.dataset.fillVal;
+                });
+            });
+
+            const copyAccBtn = document.getElementById('copyAccBtn');
+            if (copyAccBtn) copyAccBtn.addEventListener('click', () => copyText(accNo, 'Account Number copied'));
+
+            const signOutBtn = document.getElementById('signOutBtn');
+            if (signOutBtn) {
+                signOutBtn.addEventListener('click', () => {
+                    clearSession();
+                    state.txFilter = '';
+                    setFlash('info', 'Signed out successfully.');
+                    render();
+                });
+            }
+
+            const txSearch = document.getElementById('txSearch');
+            if (txSearch) {
+                txSearch.addEventListener('input', e => {
+                    const pos = e.target.selectionStart;
+                    state.txFilter = e.target.value;
+                    render();
+                    const el = document.getElementById('txSearch');
+                    if (el) {
+                        el.focus();
+                        el.setSelectionRange(pos, pos);
+                    }
+                });
+            }
+
+            const csvBtn = document.getElementById('downloadCsvBtn');
+            if (csvBtn) csvBtn.addEventListener('click', () => downloadCSV(user));
+
+            const depositForm = document.getElementById('depositForm');
+            if (depositForm) {
+                depositForm.addEventListener('submit', e => {
+                    e.preventDefault();
+                    const amount = parseWholeNumber(document.getElementById('depAmount').value);
+                    const note = document.getElementById('depNote').value.trim();
+                    if (amount === null || amount <= 0 || amount > 10000) {
+                        setFlash('error', 'Amount must be a whole number between ₹1 and ₹10,000.');
+                        return render();
+                    }
+                    user.balance += amount;
+                    recordTx(user, 'deposit', amount, note || 'Cash deposit');
+                    saveAccounts();
+                    setFlash('success', `Deposit successful. New balance: ${formatINR(user.balance)}`);
+                    render();
+                });
+            }
+
+            const withdrawForm = document.getElementById('withdrawForm');
+            if (withdrawForm) {
+                withdrawForm.addEventListener('submit', e => {
+                    e.preventDefault();
+                    const amount = parseWholeNumber(document.getElementById('wdAmount').value);
+                    const note = document.getElementById('wdNote').value.trim();
+                    if (amount === null || amount <= 0) {
+                        setFlash('error', 'Withdrawal amount must be greater than ₹0.');
+                        return render();
+                    }
+                    if (user.balance < amount) {
+                        setFlash('error', 'Insufficient balance.');
+                        return render();
+                    }
+                    user.balance -= amount;
+                    recordTx(user, 'withdraw', amount, note || 'Cash withdrawal');
+                    saveAccounts();
+                    setFlash('success', `Withdrawal successful. Remaining balance: ${formatINR(user.balance)}`);
+                    render();
+                });
+            }
+
+            const trToAcc = document.getElementById('trToAcc');
+            const previewEl = document.getElementById('recipientPreview');
+            const updateRecipientPreview = () => {
+                if (!trToAcc || !previewEl) return;
+                const val = trToAcc.value.trim();
+                if (!val) {
+                    previewEl.innerHTML = '';
+                    return;
+                }
+                if (val === accNo) {
+                    previewEl.innerHTML = `<div class="recipient-status warn">You cannot transfer money to your own account.</div>`;
+                    return;
+                }
+                const rec = findRecipient(val);
+                if (rec) {
+                    previewEl.innerHTML = `<div class="recipient-status ok">Verified Recipient: ${escapeHtml(rec.name)} (${escapeHtml(rec['accountNo.'])})</div>`;
+                } else {
+                    previewEl.innerHTML = `<div class="recipient-status err">Recipient account number not found.</div>`;
+                }
+            };
+
+            if (trToAcc) {
+                trToAcc.addEventListener('input', updateRecipientPreview);
+            }
+
+            const quickRecipientBtn = document.getElementById('quickRecipientBtn');
+            if (quickRecipientBtn && trToAcc) {
+                quickRecipientBtn.addEventListener('click', () => {
+                    trToAcc.value = quickRecipientBtn.dataset.acc;
+                    updateRecipientPreview();
+                });
+            }
+
+            const transferForm = document.getElementById('transferForm');
+            if (transferForm) {
+                transferForm.addEventListener('submit', e => {
+                    e.preventDefault();
+                    const toAcc = document.getElementById('trToAcc').value.trim();
+                    const amount = parseWholeNumber(document.getElementById('trAmount').value);
+                    const note = document.getElementById('trNote').value.trim();
+
+                    if (!toAcc) {
+                        setFlash('warning', 'Recipient account number is required.');
+                        return render();
+                    }
+                    if (toAcc === accNo) {
+                        setFlash('error', 'Cannot transfer to the same account.');
+                        return render();
+                    }
+                    const recipient = findRecipient(toAcc);
+                    if (!recipient) {
+                        setFlash('error', 'Recipient account not found.');
+                        return render();
+                    }
+                    if (amount === null || amount <= 0) {
+                        setFlash('error', 'Amount must be greater than ₹0.');
+                        return render();
+                    }
+                    if (user.balance < amount) {
+                        setFlash('error', 'Insufficient balance.');
+                        return render();
+                    }
+
+                    user.balance -= amount;
+                    recipient.balance += amount;
+                    const remark = note || 'Account transfer';
+                    recordTx(user, 'transfer_out', amount, `To ${recipient.name}: ${remark}`, toAcc);
+                    recordTx(recipient, 'transfer_in', amount, `From ${user.name}: ${remark}`, accNo);
+                    saveAccounts();
+                    setFlash('success', `Transferred ${formatINR(amount)} to ${recipient.name} (${toAcc}). Balance: ${formatINR(user.balance)}`);
+                    render();
+                });
+            }
+
+            const updateForm = document.getElementById('updateForm');
+            if (updateForm) {
+                updateForm.addEventListener('submit', e => {
+                    e.preventDefault();
+                    const newName = document.getElementById('upName').value.trim();
+                    const newEmail = document.getElementById('upEmail').value.trim();
+                    const newPinRaw = document.getElementById('upPin').value;
+                    const newPin = newPinRaw.trim();
+
+                    if (!newName && !newEmail && !newPinRaw) {
+                        setFlash('warning', 'Enter at least one field to update.');
+                        return render();
+                    }
+                    if (newEmail && !isValidEmail(newEmail)) {
+                        setFlash('error', 'Please enter a valid email address.');
+                        return render();
+                    }
+                    if (newPinRaw && !isValidPin(newPinRaw)) {
+                        setFlash('error', 'New PIN must be exactly 4 digits.');
+                        return render();
+                    }
+
+                    if (newName) user.name = newName;
+                    if (newEmail) user.email = newEmail;
+                    if (newPin) {
+                        user.pin = newPin;
+                        setSession(accNo, newPin);
+                    }
+                    saveAccounts();
+                    setFlash('success', 'User details updated.');
+                    render();
+                });
+            }
+
+            const deleteForm = document.getElementById('deleteForm');
+            if (deleteForm) {
+                deleteForm.addEventListener('submit', e => {
+                    e.preventDefault();
+                    const confirmPin = document.getElementById('delPin').value.trim();
+                    const checked = document.getElementById('delConfirm').checked;
+
+                    if (!confirmPin) {
+                        setFlash('warning', 'Enter your current PIN to confirm.');
+                        return render();
+                    }
+                    if (confirmPin !== String(session.pin).trim()) {
+                        setFlash('error', 'Current PIN does not match.');
+                        return render();
+                    }
+                    if (!checked) {
+                        setFlash('warning', 'Please check the confirmation box first.');
+                        return render();
+                    }
+
+                    state.accounts = state.accounts.filter(u => u['accountNo.'] !== accNo);
+                    saveAccounts();
+                    clearSession();
+                    state.dashTab = 'overview';
+                    setFlash('info', 'Account deleted permanently.');
+                    render();
+                });
+            }
+        }
+
+        function render() {
+            const root = document.getElementById('appRoot');
+            const session = getSession();
+            const user = session ? findUser(session.accNo, session.pin) : null;
+
+            if (user) {
+                root.innerHTML = renderDashboard(user, session);
+                attachDashboardEvents(user, session);
+            } else {
+                if (session) clearSession();
+                root.innerHTML = renderAuthScreen();
+                attachAuthEvents();
+            }
+        }
+
+        // Theme management
+        const themeBtn = document.getElementById('themeBtn');
+        function applyTheme(mode) {
+            if (mode === 'light') {
+                document.body.classList.add('light-mode');
+                themeBtn.textContent = '🌙 Dark Mode';
+            } else {
+                document.body.classList.remove('light-mode');
+                themeBtn.textContent = '☀️ Light Mode';
+            }
+        }
+        applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+        themeBtn.addEventListener('click', () => {
+            const next = document.body.classList.contains('light-mode') ? 'dark' : 'light';
+            localStorage.setItem(THEME_KEY, next);
+            applyTheme(next);
+        });
+
+        // Reset Demo Data
+        document.getElementById('resetDemoBtn').addEventListener('click', async () => {
+            localStorage.removeItem(STORAGE_KEY);
+            clearSession();
+            await hydrateAccounts(true);
+            state.authTab = 'demo';
+            setFlash('info', 'Demo accounts and balances restored.');
+            render();
+        });
+
+        // Boot
+        (async () => {
+            await hydrateAccounts();
+            render();
+        })();
+    </script>
+</body>
+</html>

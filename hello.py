@@ -3,6 +3,7 @@ import json
 import random
 import string
 import threading
+import uuid
 from pathlib import Path
 
 
@@ -26,10 +27,16 @@ class Bank:
                     data = json.loads(raw)
                     if not isinstance(data, list):
                         return []
+                    cleaned = []
                     for user in data:
-                        if isinstance(user, dict) and not isinstance(user.get("transactions"), list):
+                        if not isinstance(user, dict):
+                            continue
+                        if not isinstance(user.get("transactions"), list):
                             user["transactions"] = []
-                    return data
+                        if not isinstance(user.get("balance"), (int, float)) or isinstance(user.get("balance"), bool):
+                            user["balance"] = 0
+                        cleaned.append(user)
+                    return cleaned
             except (json.JSONDecodeError, OSError):
                 return []
 
@@ -82,13 +89,14 @@ class Bank:
         return (
             isinstance(user, dict)
             and user.get("accountNo.") == str(acc_no).strip()
-            and str(user.get("pin")) == str(pin).strip()
+            and str(user.get("pin")).strip() == str(pin).strip()
         )
 
     @staticmethod
     def _record_transaction(user, tx_type, amount, note="", counterparty=""):
         txns = user.setdefault("transactions", [])
-        tx_id = f"TXN{datetime.now().strftime('%Y%m%d%H%M%S')}{random.randint(100, 999)}"
+        suffix = uuid.uuid4().hex[:4].upper()
+        tx_id = f"TXN{datetime.now().strftime('%Y%m%d%H%M%S')}{suffix}"
         tx = {
             "id": tx_id,
             "type": tx_type,
@@ -120,8 +128,8 @@ class Bank:
 
         if not name_str:
             return None, "Name cannot be empty"
-        if age_int is None or age_int < 18:
-            return None, "Age must be 18 or older"
+        if age_int is None or age_int < 18 or age_int > 120:
+            return None, "Age must be between 18 and 120"
         if not cls._is_valid_email(email_str):
             return None, "Please enter a valid email address"
         if not cls._is_valid_pin(pin_str):
@@ -181,7 +189,7 @@ class Bank:
                         user["balance"] += amount_int
                         cls._record_transaction(user, "deposit", amount_int, note=note or "Cash deposit")
                         cls.save_data(data)
-                        return True, f"Deposit successful. New balance: {user['balance']}"
+                        return True, f"Deposit successful. New balance: ₹{user['balance']:,}"
                     return False, "Amount must be between 1 and 10000"
         return False, "Invalid account number or PIN"
 
@@ -201,7 +209,7 @@ class Bank:
                         user["balance"] -= amount_int
                         cls._record_transaction(user, "withdraw", amount_int, note=note or "Cash withdrawal")
                         cls.save_data(data)
-                        return True, f"Withdrawal successful. Remaining balance: {user['balance']}"
+                        return True, f"Withdrawal successful. Remaining balance: ₹{user['balance']:,}"
                     return False, "Insufficient balance"
         return False, "Invalid account number or PIN"
 
@@ -236,7 +244,7 @@ class Bank:
 
             sender["balance"] -= amount_int
             recipient["balance"] += amount_int
-            remark = note or "Account transfer"
+            remark = (note or "").strip() or "Account transfer"
             cls._record_transaction(
                 sender,
                 "transfer_out",
@@ -252,7 +260,7 @@ class Bank:
                 counterparty=sender_acc,
             )
             cls.save_data(data)
-            return True, f"Transferred {amount_int} to {recipient.get('name', recipient_acc)} ({recipient_acc}). Balance: {sender['balance']}"
+            return True, f"Transferred ₹{amount_int:,} to {recipient.get('name', recipient_acc)} ({recipient_acc}). Balance: ₹{sender['balance']:,}"
 
     @classmethod
     def get_transactions(cls, acc_no, pin):
