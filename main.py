@@ -1,190 +1,202 @@
-from hello import Bank as BankService
+import json 
+import random
+import string 
+from pathlib import Path 
 
 
 class Bank:
-    """Interactive CLI frontend backed by hello.Bank."""
-
-    database = BankService.database
-
-    @staticmethod
-    def _safe_input(prompt):
-        try:
-            return input(prompt)
-        except (EOFError, KeyboardInterrupt):
-            return None
+    database = 'data.json'
+    data = []
+    
+    try:
+        if Path(database).exists():
+            with open(database) as fs:
+                data = json.loads(fs.read())
+        else:
+            print("no such file exist ")
+    except Exception as err:
+        print(f"an exception occured as {err}")
+    
+    @classmethod
+    def __update(cls):
+        with open(cls.database,'w') as fs:
+            fs.write(json.dumps(Bank.data))
 
     @classmethod
-    def _prompt_credentials(cls):
-        accnumber = cls._safe_input("please tell your account number ")
-        if accnumber is None:
-            return None, None
-        pin = cls._safe_input("please tell your pin aswell ")
-        if pin is None:
-            return None, None
-        return accnumber.strip(), pin.strip()
+    def __accountgenerate(cls):
+        alpha = random.choices(string.ascii_letters,k = 3)
+        num = random.choices(string.digits,k= 3)
+        spchar = random.choices("!@#$%^&*",k = 1)
+        id = alpha + num + spchar
+        random.shuffle(id)
+        return "".join(id)
 
-    @classmethod
-    def _prompt_int(cls, prompt, error_msg):
-        raw = cls._safe_input(prompt)
-        if raw is None:
-            return None
-        try:
-            return int(raw.strip())
-        except ValueError:
-            print(error_msg)
-            return None
+
 
     def Createaccount(self):
-        name = self._safe_input("Tell your name :- ")
-        if name is None:
-            return
-        age = self._prompt_int("tell your age :- ", "please enter a valid age")
-        if age is None:
-            return
-        email = self._safe_input("tell your email :- ")
-        if email is None:
-            return
-        pin = self._safe_input("tell your 4 number pin :- ")
-        if pin is None:
-            return
+        info = {
+            "name": input("Tell your name :- "),
+            "age" : int(input("tell your age :- ")),
+            "email": input("tell your email :- "),
+            "pin": int(input("tell your 4 number pin :- ")),
+            "accountNo." : Bank.__accountgenerate(),
+            "balance" : 0
+        }
+        if info['age'] < 18  or len(str(info['pin'])) != 4:
+            print("sorry you cannot create your account")
+        else:
+            print("account has been created successfully")
+            for i in info:
+                print(f"{i} : {info[i]}")
+            print("please note down your account number")
 
-        user, msg = BankService.create_account(name.strip(), age, email.strip(), pin.strip())
-        if not user:
-            print(msg)
-            return
+            Bank.data.append(info)
 
-        print("account has been created successfully")
-        for key, value in user.items():
-            if key != "pin":
-                print(f"{key} : {value}")
-        print("please note down your account number")
-
+            Bank.__update()
+        
     def depositmoney(self):
-        accnumber, pin = self._prompt_credentials()
-        if accnumber is None:
-            return
-        if not BankService.find_user(accnumber, pin):
-            print("sorry no data found")
-            return
+        accnumber = input("please tell your account number ")
+        pin = int(input("please tell your pin aswell "))
 
-        amount = self._prompt_int("how much you want to deposit ", "please enter a valid amount")
-        if amount is None:
-            return
+        userdata = [i for i in Bank.data if i['accountNo.'] == accnumber and i['pin'] == pin]
 
-        _, msg = BankService.deposit(accnumber, pin, amount)
-        print(msg)
+        if userdata == False:
+            print("soory no data found")
+        
+        else:
+            amount = int(input("how much you want to depoit "))
+            if amount  > 10000 or amount < 0:
+                print("sorry the amount is too much you can deposit below 10000 and above 0")
+
+            else:
+                userdata[0]['balance'] += amount
+                Bank.__update()
+                print("Amount deposited successfully ")
+    
 
     def withdrawmoney(self):
-        accnumber, pin = self._prompt_credentials()
-        if accnumber is None:
-            return
-        if not BankService.find_user(accnumber, pin):
-            print("sorry no data found")
-            return
+        accnumber = input("please tell your account number ")
+        pin = int(input("please tell your pin aswell "))
 
-        amount = self._prompt_int("how much you want to withdraw ", "please enter a valid amount")
-        if amount is None:
-            return
+        userdata = [i for i in Bank.data if i['accountNo.'] == accnumber and i['pin'] == pin]
 
-        _, msg = BankService.withdraw(accnumber, pin, amount)
-        print(msg)
+        if userdata == False:
+            print("soory no data found")
+        
+        else:
+            amount = int(input("how much you want to withdraw "))
+            if userdata[0]['balance']  < amount:
+                print("soory you dont have that much money")
+              
+            else:
+                
+                userdata[0]['balance'] -= amount
+                Bank.__update()
+                print("Amount withdrew successfully ")
+
 
     def showdetails(self):
-        accnumber, pin = self._prompt_credentials()
-        if accnumber is None:
-            return
-        user = BankService.find_user(accnumber, pin)
-        if not user:
-            print("sorry no data found")
-            return
 
-        print("your information:")
-        for key, value in user.items():
-            if key != "pin":
-                print(f"{key} : {value}")
+        accnumber = input("please tell your account number ")
+        pin = int(input("please tell your pin aswell "))
+
+        userdata = [i for i in Bank.data if i['accountNo.'] == accnumber and i['pin'] == pin]
+        print("your information are \n\n\n")
+        for i in userdata[0]:
+            print(f"{i} : {userdata[0][i]}")
+
+
 
     def updatedetails(self):
-        accnumber, pin = self._prompt_credentials()
-        if accnumber is None:
-            return
-        if not BankService.find_user(accnumber, pin):
-            print("no such user found")
-            return
+        accnumber = input("please tell your account number ")
+        pin = int(input("please tell your pin aswell "))
 
-        print("you cannot change the age, account number, balance")
-        print("Fill the details for change or leave it empty if no change")
+        userdata = [i for i in Bank.data if i['accountNo.'] == accnumber and i['pin'] == pin]
 
-        new_name = self._safe_input("please tell new name or press enter : ")
-        if new_name is None:
-            return
-        new_email = self._safe_input("please tell your new Email or press enter to skip : ")
-        if new_email is None:
-            return
-        new_pin = self._safe_input("enter new Pin or press enter to skip: ")
-        if new_pin is None:
-            return
+        if userdata == False:
+            print("no such user found ")
+        
+        else:
+            print("you cannot change the age, account number, balance")
 
-        _, msg = BankService.update_user(accnumber, pin, new_name.strip(), new_email.strip(), new_pin.strip())
-        print(msg)
+            print("Fill the details for change or leave it empty if no change")
+
+            newdata = {
+                "name": input("please tell new name or press enter : "),
+                "email":input("please tell your new Email or press enter to skip :"),
+                "pin": input("enter new Pin or press enter to skip: ")
+            }
+
+            if newdata["name"] == "":
+                newdata["name"] = userdata[0]['name']
+            if newdata["email"] == "":
+                newdata["email"] = userdata[0]['email']
+            if newdata["pin"] == "":
+                newdata["pin"] = userdata[0]['pin']
+            
+            newdata['age'] = userdata[0]['age']
+
+            newdata['accountNo.'] = userdata[0]['accountNo.']
+            newdata['balance'] = userdata[0]['balance']
+            
+            if type(newdata['pin']) == str:
+                newdata['pin'] = int(newdata['pin'])
+            
+
+            for i in newdata:
+                 if newdata[i] == userdata[0][i]:
+                     continue
+                 else:
+                     userdata[0][i] = newdata[i]
+
+            Bank.__update()
+            print("details updated successfully")
+
 
     def Delete(self):
-        accnumber, pin = self._prompt_credentials()
-        if accnumber is None:
-            return
-        if not BankService.find_user(accnumber, pin):
-            print("sorry no such data exist")
-            return
+        accnumber = input("please tell your account number ")
+        pin = int(input("please tell your pin aswell "))
 
-        check = self._safe_input("press y if you actually want to delete the account or press n: ")
-        if check is None:
-            return
-        check = check.strip()
-        if check.lower() == "n":
-            print("bypassed")
-        elif check.lower() == "y":
-            _, msg = BankService.delete_user(accnumber, pin)
-            print(msg)
+        userdata = [i for i in Bank.data if i['accountNo.'] == accnumber and i['pin'] == pin]
+
+        if userdata == False:
+            print("sorry no such data exist ")
         else:
-            print("invalid choice")
+            check = input("press y if you actually want to delete the account or press n")
+            if check == 'n' or check == "N":
+                print("bypassed")
+            else:
+                index = Bank.data.index(userdata[0])
+                Bank.data.pop(index)
+                print("account deleted successfully ")
+                Bank.__update()
 
+            
 
-def main():
-    user = Bank()
-    actions = {
-        1: user.Createaccount,
-        2: user.depositmoney,
-        3: user.withdrawmoney,
-        4: user.showdetails,
-        5: user.updatedetails,
-        6: user.Delete,
-    }
-    while True:
-        print("\npress 1 for creating an account")
-        print("press 2 for depositing money in the bank")
-        print("press 3 for withdrawing money")
-        print("press 4 for details")
-        print("press 5 for updating details")
-        print("press 6 for deleting your account")
-        print("press 7 to exit")
+user = Bank()
+print("press 1 for creating an account")
+print("press 2 for Deposititing the money in the bank ")
+print("press 3 for withdrawing the money ")
+print("press 4 for details ")
+print("press 5 for updating the details")
+print("press 6 for deleting your account")
 
-        raw = user._safe_input("tell your response :- ")
-        if raw is None:
-            print("\nExiting.")
-            break
-        try:
-            check = int(raw.strip())
-        except ValueError:
-            print("please enter a number between 1 and 7")
-            continue
+check = int(input("tell your response :- "))
 
-        if check == 7:
-            break
-        action = actions.get(check)
-        if action:
-            action()
-        else:
-            print("invalid option")
+if check == 1:
+    user.Createaccount()
 
+if check == 2:
+    user.depositmoney()
 
-if __name__ == "__main__":
-    main()
+if check == 3:
+    user.withdrawmoney()
+
+if check == 4:
+    user.showdetails()
+
+if check == 5:
+    user.updatedetails()
+
+if check == 6:
+    user.Delete()
