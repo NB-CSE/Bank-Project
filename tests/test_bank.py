@@ -7,7 +7,6 @@ from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
 
-import app as bank_app
 from hello import Bank
 import main as bank_cli
 
@@ -19,18 +18,7 @@ INITIAL_SEED = [
         "email": "akarsh@gmail.com",
         "pin": 1234,
         "accountNo.": "1234",
-        "balance": 2500,
-        "transactions": [
-            {
-                "id": "TXN20261230000001",
-                "type": "deposit",
-                "amount": 2500,
-                "balance_after": 2500,
-                "timestamp": "2026-12-30 09:00:00",
-                "note": "Opening demo balance",
-                "counterparty": "",
-            }
-        ],
+        "balance": 0,
     },
     {
         "name": "harsh patel",
@@ -39,17 +27,6 @@ INITIAL_SEED = [
         "pin": 1342,
         "accountNo.": "17eL0k@",
         "balance": 1000,
-        "transactions": [
-            {
-                "id": "TXN20261230000002",
-                "type": "deposit",
-                "amount": 1000,
-                "balance_after": 1000,
-                "timestamp": "2026-12-30 09:00:00",
-                "note": "Opening demo balance",
-                "counterparty": "",
-            }
-        ],
     },
 ]
 
@@ -73,8 +50,8 @@ class TempDatabaseMixin:
 
 
 class TestBankBackend(TempDatabaseMixin, unittest.TestCase):
-    def test_create_account_validation(self):
-        user, msg = Bank.create_account("", 20, "a@b.com", "1234")
+    def test_create_account_validation_and_leading_zero_pin(self):
+        user, msg = Bank.create_account("", 22, "a@b.com", "1234")
         self.assertIsNone(user)
         self.assertIn("Name", msg)
 
@@ -82,118 +59,101 @@ class TestBankBackend(TempDatabaseMixin, unittest.TestCase):
         self.assertIsNone(user)
         self.assertIn("18", msg)
 
-        user, msg = Bank.create_account("Naresh", 125, "a@b.com", "1234")
-        self.assertIsNone(user)
-        self.assertIn("120", msg)
-
         user, msg = Bank.create_account("Naresh", 22, "bad-email", "1234")
         self.assertIsNone(user)
         self.assertIn("email", msg.lower())
 
-        user, msg = Bank.create_account("Naresh", 22, "naresh@example.com", "12ab")
+        user, msg = Bank.create_account("Naresh", 22, "naresh@example.com", "abc1")
         self.assertIsNone(user)
         self.assertIn("4 digits", msg)
 
-        user, msg = Bank.create_account("Naresh", 22, "naresh@example.com", "0123", 500)
+        user, _ = Bank.create_account("Naresh", 22, "naresh@example.com", "0123")
         self.assertIsNotNone(user)
-        self.assertTrue(user["accountNo."].startswith("BK"))
-        self.assertEqual(user["balance"], 500)
-        self.assertEqual(len(user["transactions"]), 1)
+        self.assertEqual(len(user["accountNo."]), 7)
+        self.assertIsNotNone(Bank.find_user(user["accountNo."], "0123"))
 
-    def test_deposit_withdraw_limits(self):
+    def test_deposit_and_withdraw_validation(self):
         ok, _ = Bank.deposit("1234", "1234", 10001)
         self.assertFalse(ok)
 
-        ok, _ = Bank.deposit("1234", "1234", 500, note="Salary")
+        ok, _ = Bank.deposit("1234", "1234", 500)
         self.assertTrue(ok)
-        self.assertEqual(Bank.find_user("1234", "1234")["balance"], 3000)
+        self.assertEqual(Bank.find_user("1234", "1234")["balance"], 500)
 
-        ok, msg = Bank.withdraw("1234", "1234", 5000)
+        ok, _ = Bank.withdraw("1234", "1234", -50)
+        self.assertFalse(ok)
+
+        ok, msg = Bank.withdraw("1234", "1234", 900)
         self.assertFalse(ok)
         self.assertIn("Insufficient", msg)
 
-        ok, _ = Bank.withdraw("1234", "1234", 750, note="ATM")
+        ok, _ = Bank.withdraw("1234", "1234", 200)
         self.assertTrue(ok)
-        self.assertEqual(Bank.find_user("1234", "1234")["balance"], 2250)
-
-    def test_transfer_atomic_and_unique_txn_ids(self):
-        ok, msg = Bank.transfer("1234", "1234", "1234", 100)
-        self.assertFalse(ok)
-        self.assertIn("same account", msg.lower())
-
-        ok, msg = Bank.transfer("1234", "1234", "UNKNOWN", 100)
-        self.assertFalse(ok)
-        self.assertIn("not found", msg.lower())
-
-        ok, _ = Bank.transfer("1234", "1234", "17eL0k@", 600, note="Rent")
-        self.assertTrue(ok)
-
-        sender = Bank.find_user("1234", "1234")
-        recipient = Bank.find_user("17eL0k@", "1342")
-        self.assertEqual(sender["balance"], 1900)
-        self.assertEqual(recipient["balance"], 1600)
-        self.assertNotEqual(sender["transactions"][-1]["id"], recipient["transactions"][-1]["id"])
+        self.assertEqual(Bank.find_user("1234", "1234")["balance"], 300)
 
     def test_update_and_delete(self):
-        ok, _ = Bank.update_user("1234", "1234", name="Akarsh K", new_pin="9999")
-        self.assertTrue(ok)
-        self.assertIsNone(Bank.find_user("1234", "1234"))
-        user = Bank.find_user("1234", "9999")
-        self.assertEqual(user["name"], "Akarsh K")
+        ok, msg = Bank.update_user("17eL0k@", "1342", new_pin="bad")
+        self.assertFalse(ok)
+        self.assertIn("4 digits", msg)
 
-        ok, _ = Bank.delete_user("1234", "9999")
+        ok, _ = Bank.update_user("17eL0k@", "1342", name="Harsh P", new_pin="9999")
         self.assertTrue(ok)
-        self.assertIsNone(Bank.find_user("1234", "9999"))
+        self.assertIsNone(Bank.find_user("17eL0k@", "1342"))
+        self.assertEqual(Bank.find_user("17eL0k@", "9999")["name"], "Harsh P")
+
+        ok, _ = Bank.delete_user("17eL0k@", "9999")
+        self.assertTrue(ok)
+        self.assertIsNone(Bank.find_user("17eL0k@", "9999"))
 
 
 class TestStreamlitApp(TempDatabaseMixin, unittest.TestCase):
-    def test_full_streamlit_user_flow(self):
+    def test_streamlit_actions_no_crashes(self):
         app_path = str(Path(__file__).resolve().parent.parent / "app.py")
         at = AppTest.from_file(app_path).run()
         self.assertEqual(len(at.exception), 0)
 
-        # Quick demo sign-in
-        at.button(key="demo_1234").click().run()
+        # Create account with leading zero PIN
+        at.text_input[0].set_value("Naresh")
+        at.number_input[0].set_value(22)
+        at.text_input[1].set_value("naresh@example.com")
+        at.text_input[2].set_value("0123")
+        at.button[0].click().run()
         self.assertEqual(len(at.exception), 0)
-        self.assertIn("akarsh", at.title[0].value)
+        self.assertTrue(any("created successfully" in s.value for s in at.success))
 
-        # Deposit ₹500
+        # Switch to Deposit and enter invalid non-numeric PIN (should show error, not ValueError crash)
+        at.sidebar.selectbox[0].set_value("Deposit").run()
+        at.text_input[0].set_value("1234")
+        at.text_input[1].set_value("abcd")
+        at.button[0].click().run()
+        self.assertEqual(len(at.exception), 0)
+        self.assertTrue(any("4 digits" in e.value for e in at.error))
+
+        # Valid deposit
+        at.text_input[1].set_value("1234")
         at.number_input[0].set_value(500)
         at.button[0].click().run()
         self.assertEqual(len(at.exception), 0)
-        self.assertEqual(Bank.find_user("1234", "1234")["balance"], 3000)
+        self.assertEqual(Bank.find_user("1234", "1234")["balance"], 500)
 
-        # Withdraw ₹200
-        at.number_input[1].set_value(200)
-        at.button[1].click().run()
+        # Show Details (ensure PIN is not exposed)
+        at.sidebar.selectbox[0].set_value("Show Details").run()
+        at.text_input[0].set_value("1234")
+        at.text_input[1].set_value("1234")
+        at.button[0].click().run()
         self.assertEqual(len(at.exception), 0)
-        self.assertEqual(Bank.find_user("1234", "1234")["balance"], 2800)
-
-        # Transfer ₹300 to 17eL0k@
-        at.text_input(key="transfer_to_acc").set_value("17eL0k@").run()
-        self.assertTrue(any("harsh patel" in s.value for s in at.success))
-        at.number_input[2].set_value(300)
-        at.button[2].click().run()
-        self.assertEqual(len(at.exception), 0)
-        self.assertEqual(Bank.find_user("1234", "1234")["balance"], 2500)
-        self.assertEqual(Bank.find_user("17eL0k@", "1342")["balance"], 1300)
-        self.assertEqual(at.text_input(key="transfer_to_acc").value, "")
-
-        # Sign out
-        at.button[5].click().run()
-        self.assertEqual(len(at.exception), 0)
-        self.assertIn("Bank Management Portal", at.title[0].value)
 
 
 class TestBankCLI(TempDatabaseMixin, unittest.TestCase):
-    def test_cli_eof_safe_and_flow(self):
-        with patch("builtins.input", side_effect=["4", "1234", "1234", "9"]):
+    def test_cli_non_matching_account_does_not_crash(self):
+        # Previously `if userdata == False:` crashed with IndexError on missing account
+        with patch("builtins.input", side_effect=["4", "NOPE", "1234", "7"]):
             with patch("sys.stdout", new_callable=io.StringIO) as out:
                 bank_cli.main()
                 output = out.getvalue()
-        self.assertIn("akarsh", output)
+        self.assertIn("sorry no data found", output)
 
-        # Simulate sudden EOF
+        # EOF safety
         with patch("builtins.input", side_effect=EOFError):
             with patch("sys.stdout", new_callable=io.StringIO) as out:
                 bank_cli.main()

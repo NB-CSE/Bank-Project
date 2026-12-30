@@ -1,14 +1,12 @@
-from datetime import datetime
 import json
 import random
 import string
 import threading
-import uuid
 from pathlib import Path
 
 
 class Bank:
-    """Thread-safe backend service for managing bank accounts persisted in JSON."""
+    """Backend service for managing bank accounts persisted in data.json."""
 
     database = Path(__file__).resolve().parent / "data.json"
     _lock = threading.RLock()
@@ -25,18 +23,7 @@ class Bank:
                     if not raw:
                         return []
                     data = json.loads(raw)
-                    if not isinstance(data, list):
-                        return []
-                    cleaned = []
-                    for user in data:
-                        if not isinstance(user, dict):
-                            continue
-                        if not isinstance(user.get("transactions"), list):
-                            user["transactions"] = []
-                        if not isinstance(user.get("balance"), (int, float)) or isinstance(user.get("balance"), bool):
-                            user["balance"] = 0
-                        cleaned.append(user)
-                    return cleaned
+                    return [u for u in data if isinstance(u, dict)] if isinstance(data, list) else []
             except (json.JSONDecodeError, OSError):
                 return []
 
@@ -92,39 +79,26 @@ class Bank:
             and str(user.get("pin")).strip() == str(pin).strip()
         )
 
-    @staticmethod
-    def _record_transaction(user, tx_type, amount, note="", counterparty=""):
-        txns = user.setdefault("transactions", [])
-        suffix = uuid.uuid4().hex[:4].upper()
-        tx_id = f"TXN{datetime.now().strftime('%Y%m%d%H%M%S')}{suffix}"
-        tx = {
-            "id": tx_id,
-            "type": tx_type,
-            "amount": amount,
-            "balance_after": user["balance"],
-            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "note": (note or "").strip(),
-            "counterparty": (counterparty or "").strip(),
-        }
-        txns.append(tx)
-        return tx
-
     @classmethod
     def generate_account_number(cls, existing=None):
         taken = {u.get("accountNo.") for u in (existing or []) if isinstance(u, dict)}
         while True:
-            digits = "".join(random.choices(string.digits, k=6))
-            acc_no = f"BK{digits}"
+            chars = (
+                random.choices(string.ascii_letters, k=3)
+                + random.choices(string.digits, k=3)
+                + random.choices("!@#$%^&*", k=1)
+            )
+            random.shuffle(chars)
+            acc_no = "".join(chars)
             if acc_no not in taken:
                 return acc_no
 
     @classmethod
-    def create_account(cls, name, age, email, pin, initial_deposit=0):
+    def create_account(cls, name, age, email, pin):
         name_str = name.strip() if isinstance(name, str) else ""
         email_str = email.strip() if isinstance(email, str) else ""
         pin_str = "" if isinstance(pin, bool) or pin is None else str(pin).strip()
         age_int = cls._parse_whole_number(age)
-        init_int = cls._parse_whole_number(initial_deposit)
 
         if not name_str:
             return None, "Name cannot be empty"
@@ -134,8 +108,6 @@ class Bank:
             return None, "Please enter a valid email address"
         if not cls._is_valid_pin(pin_str):
             return None, "PIN must be exactly 4 digits"
-        if init_int is None or init_int < 0 or init_int > 10000:
-            return None, "Initial deposit must be between 0 and 10000"
 
         with cls._lock:
             data = cls.load_data()
@@ -146,12 +118,8 @@ class Bank:
                 "email": email_str,
                 "pin": pin_str,
                 "accountNo.": acc_no,
-                "balance": init_int,
-                "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                "transactions": [],
+                "balance": 0,
             }
-            if init_int > 0:
-                cls._record_transaction(user, "deposit", init_int, note="Opening deposit")
             data.append(user)
             cls.save_data(data)
             return user, "Account created successfully"
@@ -166,19 +134,9 @@ class Bank:
         return None
 
     @classmethod
-    def get_recipient_preview(cls, acc_no):
-        target = str(acc_no).strip()
-        if not target:
-            return None
-        for user in cls.load_data():
-            if isinstance(user, dict) and user.get("accountNo.") == target:
-                return {"accountNo.": user["accountNo."], "name": user.get("name", "Account Holder")}
-        return None
-
-    @classmethod
-    def deposit(cls, acc_no, pin, amount, note=""):
+    def deposit(cls, acc_no, pin, amount):
         if not str(acc_no).strip() or not cls._is_valid_pin(pin):
-            return False, "Invalid account number or PIN"
+            return False, "Invalid account or PIN"
 
         amount_int = cls._parse_whole_number(amount)
         with cls._lock:
@@ -187,16 +145,15 @@ class Bank:
                 if cls._matches(user, acc_no, pin):
                     if amount_int is not None and 0 < amount_int <= 10000:
                         user["balance"] += amount_int
-                        cls._record_transaction(user, "deposit", amount_int, note=note or "Cash deposit")
                         cls.save_data(data)
                         return True, f"Deposit successful. New balance: ₹{user['balance']:,}"
                     return False, "Amount must be between 1 and 10000"
-        return False, "Invalid account number or PIN"
+        return False, "Invalid account or PIN"
 
     @classmethod
-    def withdraw(cls, acc_no, pin, amount, note=""):
+    def withdraw(cls, acc_no, pin, amount):
         if not str(acc_no).strip() or not cls._is_valid_pin(pin):
-            return False, "Invalid account number or PIN"
+            return False, "Invalid account or PIN"
 
         amount_int = cls._parse_whole_number(amount)
         with cls._lock:
@@ -207,73 +164,15 @@ class Bank:
                         return False, "Amount must be greater than 0"
                     if user["balance"] >= amount_int:
                         user["balance"] -= amount_int
-                        cls._record_transaction(user, "withdraw", amount_int, note=note or "Cash withdrawal")
                         cls.save_data(data)
                         return True, f"Withdrawal successful. Remaining balance: ₹{user['balance']:,}"
                     return False, "Insufficient balance"
-        return False, "Invalid account number or PIN"
-
-    @classmethod
-    def transfer(cls, from_acc, pin, to_acc, amount, note=""):
-        sender_acc = str(from_acc).strip()
-        recipient_acc = str(to_acc).strip()
-        if not sender_acc or not cls._is_valid_pin(pin):
-            return False, "Invalid account number or PIN"
-        if not recipient_acc:
-            return False, "Recipient account number is required"
-        if sender_acc == recipient_acc:
-            return False, "Cannot transfer to the same account"
-
-        amount_int = cls._parse_whole_number(amount)
-        with cls._lock:
-            data = cls.load_data()
-            sender = next((u for u in data if cls._matches(u, sender_acc, pin)), None)
-            if not sender:
-                return False, "Invalid account number or PIN"
-            if amount_int is None or amount_int <= 0:
-                return False, "Amount must be greater than 0"
-
-            recipient = next(
-                (u for u in data if isinstance(u, dict) and u.get("accountNo.") == recipient_acc),
-                None,
-            )
-            if not recipient:
-                return False, "Recipient account not found"
-            if sender["balance"] < amount_int:
-                return False, "Insufficient balance"
-
-            sender["balance"] -= amount_int
-            recipient["balance"] += amount_int
-            remark = (note or "").strip() or "Account transfer"
-            cls._record_transaction(
-                sender,
-                "transfer_out",
-                amount_int,
-                note=f"To {recipient.get('name', recipient_acc)}: {remark}",
-                counterparty=recipient_acc,
-            )
-            cls._record_transaction(
-                recipient,
-                "transfer_in",
-                amount_int,
-                note=f"From {sender.get('name', sender_acc)}: {remark}",
-                counterparty=sender_acc,
-            )
-            cls.save_data(data)
-            return True, f"Transferred ₹{amount_int:,} to {recipient.get('name', recipient_acc)} ({recipient_acc}). Balance: ₹{sender['balance']:,}"
-
-    @classmethod
-    def get_transactions(cls, acc_no, pin):
-        user = cls.find_user(acc_no, pin)
-        if not user:
-            return [], "Invalid account number or PIN"
-        txns = user.get("transactions", [])
-        return list(reversed(txns)), "OK"
+        return False, "Invalid account or PIN"
 
     @classmethod
     def update_user(cls, acc_no, pin, name=None, email=None, new_pin=None):
         if not str(acc_no).strip() or not cls._is_valid_pin(pin):
-            return False, "Invalid account number or PIN"
+            return False, "Invalid account or PIN"
 
         name_str = name.strip() if isinstance(name, str) else ""
         email_str = email.strip() if isinstance(email, str) else ""
@@ -299,12 +198,12 @@ class Bank:
                         user["pin"] = new_pin_str
                     cls.save_data(data)
                     return True, "User details updated"
-        return False, "Invalid account number or PIN"
+        return False, "User not found"
 
     @classmethod
     def delete_user(cls, acc_no, pin):
         if not str(acc_no).strip() or not cls._is_valid_pin(pin):
-            return False, "Invalid account number or PIN"
+            return False, "Invalid account or PIN"
 
         with cls._lock:
             data = cls.load_data()
@@ -313,4 +212,4 @@ class Bank:
                     data.pop(i)
                     cls.save_data(data)
                     return True, "Account deleted"
-        return False, "Invalid account number or PIN"
+        return False, "Account not found"

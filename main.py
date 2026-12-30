@@ -41,7 +41,6 @@ class Bank:
         age = self._prompt_int("tell your age :- ", "please enter a valid age")
         if age is None:
             return
-
         email = self._safe_input("tell your email :- ")
         if email is None:
             return
@@ -56,7 +55,7 @@ class Bank:
 
         print("account has been created successfully")
         for key, value in user.items():
-            if key not in ("pin", "transactions"):
+            if key != "pin":
                 print(f"{key} : {value}")
         print("please note down your account number")
 
@@ -101,7 +100,7 @@ class Bank:
 
         print("your information:")
         for key, value in user.items():
-            if key not in ("pin", "transactions"):
+            if key != "pin":
                 print(f"{key} : {value}")
 
     def updatedetails(self):
@@ -148,42 +147,6 @@ class Bank:
         else:
             print("invalid choice")
 
-    def transfermoney(self):
-        accnumber, pin = self._prompt_credentials()
-        if accnumber is None:
-            return
-        if not BankService.find_user(accnumber, pin):
-            print("sorry no data found")
-            return
-
-        to_acc = self._safe_input("please tell recipient account number ")
-        if to_acc is None:
-            return
-        amount = self._prompt_int("how much you want to transfer ", "please enter a valid amount")
-        if amount is None:
-            return
-
-        _, msg = BankService.transfer(accnumber, pin, to_acc.strip(), amount)
-        print(msg)
-
-    def showtransactions(self):
-        accnumber, pin = self._prompt_credentials()
-        if accnumber is None:
-            return
-        txns, msg = BankService.get_transactions(accnumber, pin)
-        if msg != "OK":
-            print(msg)
-            return
-        if not txns:
-            print("no transactions yet")
-            return
-        for tx in txns:
-            print(
-                f"{tx.get('timestamp', '')} | {tx.get('type', '')} | "
-                f"₹{tx.get('amount', 0):,} | balance: ₹{tx.get('balance_after', 0):,} | "
-                f"{tx.get('note', '')}"
-            )
-
 
 def main():
     user = Bank()
@@ -194,8 +157,6 @@ def main():
         4: user.showdetails,
         5: user.updatedetails,
         6: user.Delete,
-        7: user.transfermoney,
-        8: user.showtransactions,
     }
     while True:
         print("\npress 1 for creating an account")
@@ -204,9 +165,7 @@ def main():
         print("press 4 for details")
         print("press 5 for updating details")
         print("press 6 for deleting your account")
-        print("press 7 for transferring money")
-        print("press 8 for transaction history")
-        print("press 9 to exit")
+        print("press 7 to exit")
 
         raw = user._safe_input("tell your response :- ")
         if raw is None:
@@ -215,10 +174,10 @@ def main():
         try:
             check = int(raw.strip())
         except ValueError:
-            print("please enter a number between 1 and 9")
+            print("please enter a number between 1 and 7")
             continue
 
-        if check == 9:
+        if check == 7:
             break
         action = actions.get(check)
         if action:

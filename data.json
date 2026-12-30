@@ -5,18 +5,7 @@
         "email": "akarsh@gmail.com",
         "pin": 1234,
         "accountNo.": "1234",
-        "balance": 2500,
-        "transactions": [
-            {
-                "id": "TXN20261230000001",
-                "type": "deposit",
-                "amount": 2500,
-                "balance_after": 2500,
-                "timestamp": "2026-12-30 09:00:00",
-                "note": "Opening demo balance",
-                "counterparty": ""
-            }
-        ]
+        "balance": 0
     },
     {
         "name": "harsh patel",
@@ -24,18 +13,7 @@
         "email": "harsh@gmail.com",
         "pin": 1342,
         "accountNo.": "17eL0k@",
-        "balance": 1000,
-        "transactions": [
-            {
-                "id": "TXN20261230000002",
-                "type": "deposit",
-                "amount": 1000,
-                "balance_after": 1000,
-                "timestamp": "2026-12-30 09:00:00",
-                "note": "Opening demo balance",
-                "counterparty": ""
-            }
-        ]
+        "balance": 1000
     },
     {
         "name": "Akarsh vyas",
@@ -43,7 +21,6 @@
         "email": "akarsh@gmail.com",
         "pin": 2345,
         "accountNo.": "x2N@G46",
-        "balance": 0,
-        "transactions": []
+        "balance": 0
     }
 ]
